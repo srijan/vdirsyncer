@@ -551,7 +551,11 @@ class DAVStorage(Storage):
                 else:
                     rv.append((href, Item(raw), etag))
             for href in hrefs_left:
-                raise exceptions.NotFoundError(href)
+                # Google CalDAV lists some ghost events but returns them
+                # without data; skip them in a batch instead of aborting.
+                if len(hrefs) == 1:
+                    raise exceptions.NotFoundError(href)
+                dav_logger.warning(f"Skipping {href}, server returned no data.")
 
             for href, item, etag in rv:
                 yield href, item, etag
